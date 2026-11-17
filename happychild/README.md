@@ -138,6 +138,14 @@ Sau đó mở **Lịch tuần → Tạo tuần** để sao chép lịch mẫu sa
 
 ## Quy tắc nghỉ và học bù
 
+### Cập nhật lịch Haru và Quang Minh ngày 17/11/2026
+
+- `november-enrollment-sync.js` chạy sau đăng nhập, lưu nguyên khối và đánh dấu một lần trong `auditLogs/migration-haru-quang-minh-20261117-v1` để không chạy lại trên thiết bị khác.
+- Haru bắt đầu 14/11/2026, thứ 3/5/7 18:00–19:00 với Cô Thùy. Quang Minh bắt đầu tuần 09/11/2026, thứ 3/5/7 16:00–17:00 với Cô Quỳnh.
+- Chỉ sửa lịch mẫu của hai bé và hai tuần bắt đầu 09/11, 16/11. Không tự tạo hồ sơ hoặc tuần thiếu. Lịch cũ được tắt/hủy, giữ bản ghi và dữ liệu trước thay đổi trong lịch sử.
+- Giữ trạng thái học/nghỉ trên ca khớp; dừng nếu đổi ca liên quan tới nghỉ/học bù, cô thay hoặc nghỉ phép cần đối chiếu. Không sửa số dư học bù hay học phí.
+- Tải lại ứng dụng local đã đăng nhập để thực thi; thay đổi mã nguồn chưa đồng nghĩa dữ liệu Firebase đã cập nhật.
+
 - Quy ước nhập giờ theo ngữ cảnh: `8h–10h` là buổi sáng; một mốc duy nhất là ca kéo dài một giờ, ví dụ `9h` → `09:00–10:00`, `8h15` → `08:00–09:00`, còn `3h` → `15:00–16:00`. Tất cả số phút được làm tròn xuống: `17:05–18:05` → `17:00–18:00`, `18:10–19:10` → `18:00–19:00`, `7h15–8h15` → `19:00–20:00`.
 - Khi một buổi `Đã xếp lịch` đã qua giờ kết thúc, hệ thống tự chuyển sang `Đã học`; buổi `Xếp học bù` tự chuyển sang `Đã học bù` và trừ số dư bằng Firestore transaction. Việc kiểm tra chạy ngay khi tải tuần và lặp mỗi phút khi trang đang mở.
 - Các trạng thái `Xin nghỉ` và `Đã hủy` không bị cơ chế tự động ghi đè. Thời điểm kết thúc được tính theo ngày, giờ và múi giờ của thiết bị đang mở website.
