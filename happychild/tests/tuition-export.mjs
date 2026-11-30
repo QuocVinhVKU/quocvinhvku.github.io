@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import JSZip from 'file:///C:/Users/kurob/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/jszip/lib/index.js';
+import {createRequire} from 'node:module';
+const JSZip=createRequire(process.execPath)('jszip');
 import {buildTuitionXlsx,tuitionExportRow} from '../js/tuition-export.js';
 const now=new Date('2026-12-31T12:00:00+07:00'),account={id:'a',studentId:'s',displayName:'An',rosterNumber:8,months:{'2026-12':{unitFee:300000,adjustment:100000,note:'=1+1'}},history:[]};
 const data={students:[{id:'s',fullName:'=Tên <bé> & An',active:true,makeupBalance:4}],weeks:[],templates:[{studentId:'s',dayOfWeek:0,startTime:'08:00',endTime:'09:00',active:true}],sessions:[],holidays:[]};

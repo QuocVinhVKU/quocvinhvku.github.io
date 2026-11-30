@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import JSZip from 'file:///C:/Users/kurob/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/jszip/lib/index.js';
+import {createRequire} from 'node:module';
+const JSZip=createRequire(process.execPath)('jszip');
 import {buildTuitionMonthSummaryXlsx} from '../js/tuition-month-summary-export.js';
 const now=new Date('2026-10-01T06:00:00Z'),month='2026-10';
 const accounts=[{id:'a',studentId:'a',displayName:'An',rosterNumber:1,months:{[month]:{unitFee:250000,adjustment:50000}},history:[]},{id:'b',studentId:'b',displayName:'Bé <Bình>',rosterNumber:2,months:{},history:[]}];

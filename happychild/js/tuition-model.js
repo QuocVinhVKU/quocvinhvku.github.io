@@ -73,7 +73,13 @@ export function tuitionBalanceState(account,month,baseBalance,current=monthNow()
   const imported=[...(account.history||[])].filter(s=>s.month===month).sort((a,b)=>b.sourceRow-a.sourceRow)[0]?.values?.[2];
   const reference=config.balanceRecovery?.value??config.statsOverrides?.balance??config.snapshot?.balance??imported;
   if(month<current)return {balance:null,balanceStatus:'unclosed',balanceLabel:'Chưa chốt số dư',balanceReference:valid(reference)?reference:null,balanceReferenceSource:config.balanceRecovery?.source||'Phiếu/bản lưu cũ chưa có xác nhận chốt'};
-  if(month>current)return {balance:null,balanceStatus:'forecast',balanceLabel:'Chưa chốt số dư'};
+  if(month>current){
+    // The next invoice's fee is a forecast; its brought-forward balance is
+    // already known once the preceding month has been explicitly closed.
+    const prior=account.months?.[previousMonth(month)]||{},priorClose=prior.balanceClose;
+    if(month===nextMonth(current)&&valid(priorClose?.value)&&priorClose.capturedAt)return {balance:priorClose.value,balanceStatus:'carried',balanceLabel:String(priorClose.value),balanceSourceMonth:previousMonth(month),balanceClosedAt:priorClose.capturedAt,balanceNote:`Số dư chuyển từ tháng ${monthLabel(previousMonth(month))} đã chốt`};
+    return {balance:null,balanceStatus:'forecast',balanceLabel:'Chưa chốt số dư'};
+  }
   return {balance:valid(baseBalance)?baseBalance:null,balanceStatus:'live',balanceLabel:valid(baseBalance)?String(baseBalance):'—'};
 }
 export function tuitionBillingStats(account,month,base,compute) {

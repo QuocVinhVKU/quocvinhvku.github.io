@@ -1,4 +1,4 @@
-import {monthNow,monthLabel,previousMonth,nextMonth,tuitionConfig,tuitionStats,tuitionMoney,previousRegistered,tuitionBillingStats} from './tuition-model.js?v=20260930-6';
+import {monthNow,monthLabel,previousMonth,nextMonth,tuitionConfig,tuitionStats,tuitionMoney,previousRegistered,tuitionBillingStats} from './tuition-model.js?v=20261130-carry1';
 
 export function tuitionExportRow(account,month,data,now=new Date()) {
   const person=data.students.find(p=>p.id===account.studentId),config=tuitionConfig(account,month),current=monthNow(now);

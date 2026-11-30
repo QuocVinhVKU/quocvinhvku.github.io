@@ -6,6 +6,7 @@ Mở menu **Báo học phí** (`#tuition`), chọn học sinh, mở phiếu thá
 - Danh sách và STT dùng chung thứ tự của tab Học sinh (khung giờ từ sớm đến muộn). Hồ sơ chưa liên kết nằm cuối, không tự đánh STT giả.
 - **Xuất Excel**: chọn tháng và phạm vi (tất cả hồ sơ hoặc học sinh đang xem). File `.xlsx` có hai trang **Học phí** và **Dự báo** tháng kế tiếp, phần dự báo tô cam/vàng. Lấy dữ liệu mới trực tiếp từ Firebase; không sửa dữ liệu nguồn. Hồ sơ thiếu liên kết/đơn giá vẫn xuất nhưng ghi rõ phần thiếu, không coi học phí chưa biết là 0. Tổng là tổng các khoản đã xác định.
 - Tháng dự báo kế tiếp luôn hiện tự động, kể cả chưa lưu cấu hình tháng đó; chỉ kế thừa đơn giá, không kế thừa giảm trừ.
+- Phiếu dự báo tháng kế tiếp hiển thị số dư chuyển từ tháng trước nếu tháng đó đã có `balanceClose`; học phí vẫn là dự báo. Không lấy bản sao chưa chốt thay cho số đã xác nhận.
 - **Liên kết học sinh** nối phiếu Excel với hồ sơ có sẵn. Chưa có hồ sơ thì dùng **Tạo học sinh mới**, sau đó quay lại liên kết. Một học sinh chỉ có một hồ sơ học phí.
 - **Sửa học phí / ghi chú** sửa đơn giá, tiền giảm trừ và nội dung ghi chú. Số âm ở giảm trừ nghĩa là thu thêm. Tháng mới chỉ kế thừa đơn giá, không kế thừa giảm trừ.
 - Tổng tiền = đơn giá × buổi đăng ký − tiền giảm trừ. Không tự suy ra số tiền từ câu chữ trong ghi chú.
@@ -25,6 +26,8 @@ Mở menu **Báo học phí** (`#tuition`), chọn học sinh, mở phiếu thá
 Phần quy tắc cho hai collection mới nằm trong `firestore.rules`. Khi triển khai quy tắc, giữ các match này; không quay về bản rules cũ thiếu collection học phí. Thay đổi giao diện cần được triển khai cùng `tuition.css`, `js/tuition*.js`, `index.html` và `js/app.js`.
 
 ## Kiểm thử
+
+Trang `close-tuition-history.html` dùng phiên Firebase đã đăng nhập để đối chiếu và chốt lịch sử đến 11/2026 theo yêu cầu ngày 30/11/2026. Bước đọc không ghi dữ liệu; bước chốt dùng giao dịch có kiểm tra phiên bản, lưu nhật ký nguồn và đọc lại để xác minh. Tháng 11 có thể chốt lại từ số dư hiện tại; số nhập tay được ưu tiên. Các tháng cũ dùng nguồn Excel, số dư khôi phục có nguồn, bản lưu có ngày hoặc nhật ký tăng/giảm để đối soát. Không sửa học phí, dữ liệu Excel gốc hay số dư trên hồ sơ học sinh.
 
 ```text
 node happychild/tests/tuition-model.mjs

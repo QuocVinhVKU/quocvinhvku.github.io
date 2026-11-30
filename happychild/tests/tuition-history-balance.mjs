@@ -14,5 +14,10 @@ assert.equal(tuitionBalanceState(recovery,'2020-10',999).balanceLabel,'8','Manua
 assert.equal(tuitionBalanceState(recovery,'2020-10',999).balanceStatus,'manual');
 assert.equal(tuitionBalanceState({},'2026-11',3,'2026-11').balance,3);
 assert.equal(tuitionBalanceState({},'2026-12',3,'2026-11').balance,null);
+const closedNovember={months:{'2026-11':{balanceClose:{value:5,capturedAt:'2026-11-30T10:00:00Z'}}}};
+assert.equal(tuitionBalanceState(closedNovember,'2026-12',999,'2026-11').balance,5,'December carries explicitly closed November balance, not the live balance or an unclosed forecast');
+assert.equal(tuitionBalanceState(closedNovember,'2026-12',999,'2026-11').balanceStatus,'carried');
+assert.equal(tuitionBalanceState(closedNovember,'2027-01',999,'2026-11').balance,null,'Do not carry an old close across missing intervening months');
+assert.equal(tuitionBalanceState({months:{'2026-11':{snapshot:{balance:5}}}},'2026-12',999,'2026-11').balance,null,'An unclosed backup is not a carry-forward');
 assert.equal(recovery.months['2020-10'].snapshot.balance,4,'Do not delete restored evidence');
 console.log('PASS closed-only historical balances, zero, reference-only backups, live/forecast states, preserved evidence');

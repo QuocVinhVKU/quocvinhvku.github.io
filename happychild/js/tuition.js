@@ -1,4 +1,4 @@
-import {monthNow,monthDates,monthLabel,previousMonth,previousRegistered,nextMonth,defaultBillingMonth,orderTuitionAccounts,tuitionConfig,dateKey,orderedMonths,normalizeName,tuitionMoney,tuitionStats,tuitionBillingStats,mergeTuitionSnapshot,tuitionBalanceState} from "./tuition-model.js?v=20261105-reconcile1";
+import {monthNow,monthDates,monthLabel,previousMonth,previousRegistered,nextMonth,defaultBillingMonth,orderTuitionAccounts,tuitionConfig,dateKey,orderedMonths,normalizeName,tuitionMoney,tuitionStats,tuitionBillingStats,mergeTuitionSnapshot,tuitionBalanceState} from "./tuition-model.js?v=20261130-carry1";
 import {watchTuition,watchTuitionWeek,linkTuition,saveTuitionMonth,createTuitionAccount,loadTuitionExport,closeTuitionMonthBalances,closeTuitionAccountBalance} from "./tuition-actions.js?v=20261105-data8";
 import {exportTuitionRoster} from "./tuition-export-roster.js?v=20260930-1";
 import {escapeHtml as e,toast} from "./utils.js?v=20260913-25";
@@ -6,7 +6,7 @@ import {isQuotaExceeded,listPending,queueTuitionMonth,queueTuitionBalance,remove
 import {syncPendingTuition} from './tuition-pending-sync.js?v=20261105-preserve7';
 import {localBalanceTable} from './tuition-local-view.js?v=20261105-preserve7';
 import {importLocalBalances,restoreComputerLocalBalances} from './tuition-local-import.js?v=20261105-preserve7';
-import {tuitionDisplayBalance} from './tuition-model.js?v=20261105-preserve7';
+import {tuitionDisplayBalance} from './tuition-model.js?v=20261130-carry1';
 
 const money=value=>value==null?"—":new Intl.NumberFormat("vi-VN").format(value)+" ₫";
 const cell=value=>e(value==null||value===""?"—":value);
@@ -75,7 +75,7 @@ export function createTuitionFeature({state,dialog,openStudentForm,getStudentRos
       if(pendingEntries.some(item=>item.kind==='tuition-month'&&item.month===month))data={...data,accounts:data.accounts.map(account=>{const pending=pendingEntries.find(item=>item.kind==='tuition-month'&&item.accountId===account.id&&item.month===month);return pending?{...account,months:{...account.months,[month]:{...account.months?.[month],...pending.values,unitFee:pending.values.unitFee===''?null:Number(pending.values.unitFee),adjustment:Number(pending.values.adjustment||0)}}}:account;})};
       const rows=exportTuitionRoster(data,month,getStudentRoster());
       if(!rows.length)throw new Error('Không có hồ sơ để xuất.');
-      const {downloadTuitionMonthSummaryXlsx}=await import('./tuition-month-summary-export.js?v=20261001-2');
+      const {downloadTuitionMonthSummaryXlsx}=await import('./tuition-month-summary-export.js?v=20261130-carry1');
       await downloadTuitionMonthSummaryXlsx(rows,data,month);
       toast(`Đã xuất bảng ${rows.length} học sinh · tháng ${monthLabel(month)}.${pendingEntries.some(item=>item.kind==='tuition-month'&&item.month===month)?' Có dữ liệu local chưa đồng bộ.':''}`);
     },'');

@@ -1,4 +1,4 @@
-import {cell,zipStore,tuitionExportRow} from './tuition-export.js?v=20260930-4';
+import {cell,zipStore,tuitionExportRow} from './tuition-export.js?v=20261130-carry1';
 import {monthNow,monthLabel,previousMonth} from './tuition-model.js?v=20260930-6';
 import {tuitionExportMonths} from './tuition-export-roster.js?v=20260930-1';
 const xml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
