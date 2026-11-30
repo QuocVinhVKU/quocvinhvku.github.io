@@ -4,15 +4,16 @@ import {collection,doc,query,where,getDocsFromServer,getDocFromServer,runTransac
 import {planTuitionHistoryClose,rollbackRecordedBalance} from './tuition-history-close-plan.js?v=20261130-2';
 import {encodeData,canonicalData} from './data-codec.js';
 import {listPending} from './local-pending.js?v=20261105-pending4';
+import {monthNow} from './tuition-model.js?v=20261130-carry1';
 const $=id=>document.getElementById(id);
 const rows=snap=>snap.docs.map(s=>({id:s.id,...s.data()}));
 let data=null,plan=null;
-onAuthStateChanged(auth,user=>{$('authStatus').textContent=user?'Đã đăng nhập Firebase.':'Chưa đăng nhập trên địa chỉ này. Mở HappyChild local và đăng nhập trước.';$('inspect').disabled=!user;});
+onAuthStateChanged(auth,user=>{data=null;plan=null;$('close').disabled=true;$('authStatus').textContent=user?'Đã đăng nhập Firebase.':'Chưa đăng nhập trên địa chỉ này. Mở HappyChild local và đăng nhập trước.';$('inspect').disabled=!user;});
 $('inspect').onclick=async()=>{
  $('inspect').disabled=true;$('status').textContent='Đang đọc trực tiếp Firebase…';
  try{
   const [accounts,students]=await Promise.all(['tuitionAccounts','students'].map(async name=>rows(await getDocsFromServer(collection(db,name)))));
-  data={accounts,students,asOf:new Date().toISOString()};plan=planTuitionHistoryClose(accounts,students,{recloseCurrent:true});
+  data={accounts,students,asOf:new Date().toISOString()};plan=planTuitionHistoryClose(accounts,students,{current:monthNow(),recloseCurrent:monthNow()==='2026-11'});
   const journal=new Map();
   for(const issue of plan.issues.filter(i=>!i.history.length)){
     const a=accounts.find(a=>a.id===issue.accountId),s=students.find(s=>s.id===a.studentId);if(!s)continue;
@@ -62,7 +63,7 @@ $('close').onclick=async()=>{
    if(!entries.every(p=>verified.data()?.months?.[p.month]?.balanceClose?.value===p.value))throw Error(`Chưa xác minh được phiếu ${account.displayName}; không thực hiện lại trước khi đọc Firebase.`);
    saved+=entries.length;$('status').textContent=`Đã lưu và xác minh ${saved}/${plan.plans.length} phiếu · ${i+1}/${groups.length} hồ sơ.`;
   }
-  const accounts=rows(await getDocsFromServer(collection(db,'tuitionAccounts'))),remaining=planTuitionHistoryClose(accounts,data.students,{recloseCurrent:true});
+  const accounts=rows(await getDocsFromServer(collection(db,'tuitionAccounts'))),remaining=planTuitionHistoryClose(accounts,data.students,{current:monthNow(),recloseCurrent:monthNow()==='2026-11'});
   $('status').textContent=`ĐÃ LƯU FIREBASE VÀ XÁC MINH: thêm ${saved} số dư chốt. Tổng ${remaining.kept.length}/${Object.values(remaining.totals).reduce((a,b)=>a+b,0)} phiếu đã chốt; còn ${remaining.issues.length} phiếu thiếu nguồn.`;
   $('summary').textContent=JSON.stringify({remaining:remaining.issues,unclosedButReady:remaining.plans,november:accounts.map(a=>({name:a.displayName,value:a.months?.['2026-11']?.balanceClose?.value,source:a.months?.['2026-11']?.balanceClose?.source})),dinhBao:accounts.filter(a=>a.displayName==='ĐÌNH BẢO').map(a=>a.months)},null,2);
  }catch(e){$('status').textContent=`Đã lưu và xác minh ${saved} phiếu. Dừng: ${e.message}`;}finally{$('inspect').disabled=!auth.currentUser;}
