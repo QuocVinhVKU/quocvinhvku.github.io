@@ -6,7 +6,7 @@ Mở menu **Báo học phí** (`#tuition`), chọn học sinh, mở phiếu thá
 - Danh sách và STT dùng chung thứ tự của tab Học sinh (khung giờ từ sớm đến muộn). Hồ sơ chưa liên kết nằm cuối, không tự đánh STT giả.
 - **Xuất Excel**: chọn tháng và phạm vi (tất cả hồ sơ hoặc học sinh đang xem). File `.xlsx` có hai trang **Học phí** và **Dự báo** tháng kế tiếp, phần dự báo tô cam/vàng. Lấy dữ liệu mới trực tiếp từ Firebase; không sửa dữ liệu nguồn. Hồ sơ thiếu liên kết/đơn giá vẫn xuất nhưng ghi rõ phần thiếu, không coi học phí chưa biết là 0. Tổng là tổng các khoản đã xác định.
 - Tháng dự báo kế tiếp luôn hiện tự động, kể cả chưa lưu cấu hình tháng đó; chỉ kế thừa đơn giá, không kế thừa giảm trừ.
-- Phiếu dự báo tháng kế tiếp hiển thị số dư chuyển từ tháng trước nếu tháng đó đã có `balanceClose`; học phí vẫn là dự báo. Không lấy bản sao chưa chốt thay cho số đã xác nhận.
+- Từ phiếu tháng 12/2026, số dư cần bù tự tính = số dư đã chốt tháng trước + buổi nghỉ tháng trước − buổi đã bù tháng trước (tối thiểu 0). Dùng đúng các số nghỉ/bù đang hiển thị, kể cả số điều chỉnh nhập tay. Số dư nhập tay hoặc đã chốt trên chính phiếu đó vẫn được giữ. Không lấy số dư hiện tại của học sinh thay cho số đầu kỳ; khi thiếu nguồn tháng trước, phiếu báo thiếu dữ liệu. Công thức dùng chung cho giao diện, Excel và JPG.
 - **Liên kết học sinh** nối phiếu Excel với hồ sơ có sẵn. Chưa có hồ sơ thì dùng **Tạo học sinh mới**, sau đó quay lại liên kết. Một học sinh chỉ có một hồ sơ học phí.
 - **Sửa học phí / ghi chú** sửa đơn giá, tiền giảm trừ và nội dung ghi chú. Số âm ở giảm trừ nghĩa là thu thêm. Tháng mới chỉ kế thừa đơn giá, không kế thừa giảm trừ.
 - Tổng tiền = đơn giá × buổi đăng ký − tiền giảm trừ. Không tự suy ra số tiền từ câu chữ trong ghi chú.

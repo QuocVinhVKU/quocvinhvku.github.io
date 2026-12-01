@@ -1,4 +1,4 @@
-import {monthNow,monthLabel,previousMonth,nextMonth,tuitionConfig,tuitionStats,tuitionMoney,previousRegistered,tuitionBillingStats} from './tuition-model.js?v=20261130-carry1';
+import {monthNow,monthLabel,previousMonth,nextMonth,tuitionConfig,tuitionStats,tuitionMoney,previousRegistered,tuitionBillingStats} from './tuition-model.js?v=20261201-roll1';
 
 export function tuitionExportRow(account,month,data,now=new Date()) {
   const person=data.students.find(p=>p.id===account.studentId),config=tuitionConfig(account,month),current=monthNow(now);
@@ -9,7 +9,7 @@ export function tuitionExportRow(account,month,data,now=new Date()) {
     return {number:account.rosterNumber,name:person?.fullName||account.displayName,previous:v[1],balance:v[2],madeUp:v[3],actual:v[5],registered:f[1],unitFee:f[6],monthly:f[7],adjustment:typeof f[7]==='number'&&typeof v[9]==='number'?f[7]-v[9]:null,total:v[9],note:String(f[8]||v[6]||''),status:person?'Dữ liệu gốc Excel':'Chưa liên kết học sinh; dữ liệu gốc Excel',fixedAmounts:true};
   }
   if(!person)return {number:'',name:account.displayName,unitFee:config.unitFee,note:config.note,status:'Cần tạo hoặc liên kết học sinh. Chưa tính học phí.'};
-  const compute=m=>tuitionStats({...data,person,month:m,now}),stats=tuitionBillingStats(account,month,month<current&&stored?stored:compute(month),compute),fee=tuitionMoney(config.unitFee,stats.registered,config.adjustment||0);
+  const compute=m=>tuitionStats({...data,person,month:m,now}),stats=tuitionBillingStats(account,month,month<current&&stored?stored:compute(month),compute,current),fee=tuitionMoney(config.unitFee,stats.registered,config.adjustment||0);
   return {number:account.rosterNumber,name:person.fullName,previous:previousRegistered(account,month,compute,current),balance:stats.balance,madeUp:stats.madeUp,absent:stats.absent,actual:stats.actual,registered:stats.registered,unitFee:config.unitFee,monthly:fee.monthly,adjustment:config.adjustment||0,total:fee.total,note:config.note,status:config.unitFee==null?'Chưa nhập đơn giá':`${month>current?'Dự báo; ':''}${stats.forecast||0} buổi từ lịch mẫu${person.active===false?'; đã nghỉ / đợi lịch':''}`};
 }
 

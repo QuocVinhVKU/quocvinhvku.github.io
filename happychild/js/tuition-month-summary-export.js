@@ -1,4 +1,4 @@
-import {cell,zipStore,tuitionExportRow} from './tuition-export.js?v=20261130-carry1';
+import {cell,zipStore,tuitionExportRow} from './tuition-export.js?v=20261201-roll1';
 import {monthLabel} from './tuition-model.js?v=20260930-6';
 
 export function buildTuitionMonthSummaryXlsx(template,accounts,data,month,now=new Date()) {

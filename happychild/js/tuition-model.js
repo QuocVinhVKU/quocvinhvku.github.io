@@ -82,10 +82,24 @@ export function tuitionBalanceState(account,month,baseBalance,current=monthNow()
   }
   return {balance:valid(baseBalance)?baseBalance:null,balanceStatus:'live',balanceLabel:valid(baseBalance)?String(baseBalance):'—'};
 }
-export function tuitionBillingStats(account,month,base,compute) {
+export function tuitionBillingBalance(account,month,stats,pendingEntries=[],current=monthNow()) {
+  const saved=tuitionDisplayBalance(account,month,stats.balance,pendingEntries,current);
+  if(month<'2026-12'||month<current||['closed','manual','pending','conflict'].includes(saved.balanceStatus)||saved.balancePending)return saved;
+  const priorMonth=previousMonth(month),opening=tuitionBalanceState(account,priorMonth,null,current);
+  const count=v=>Number.isSafeInteger(v)&&v>=0;
+  if(!['closed','manual'].includes(opening.balanceStatus)||!count(opening.balance))return {balance:null,balanceStatus:'unclosed',balanceLabel:'Chưa chốt số dư',balanceSourceMonth:priorMonth};
+  if(!count(stats.absent)||!count(stats.madeUp))return {balance:null,balanceStatus:'loading',balanceLabel:'Đang tải số buổi nghỉ / học bù',balanceSourceMonth:priorMonth};
+  const remaining=opening.balance+stats.absent-stats.madeUp,balance=Math.max(0,remaining);
+  return {balance,balanceStatus:'rolled_forward',balanceLabel:String(balance),balanceSourceMonth:priorMonth,balanceOpening:opening.balance,balanceAbsent:stats.absent,balanceMadeUp:stats.madeUp,balanceSurplus:Math.max(0,-remaining),balanceNote:`${opening.balance} + ${stats.absent} − ${stats.madeUp} = ${balance} buổi (số dư T${monthLabel(priorMonth)} + nghỉ − đã bù)`};
+}
+export function tuitionBillingStats(account,month,base,compute,current=monthNow()) {
   if(!base)return null;
   const attendanceMonth=previousMonth(month),prior=compute(attendanceMonth);
-  return {...base,...tuitionBalanceState(account,month,base.balance),attendanceMonth,previousRegistered:previousRegistered(account,month,compute),madeUp:prior?.madeUp??null,madeUpDates:prior?.madeUpDates??[],absent:prior?.absent??null,absentDates:prior?.absentDates??[],actual:prior?.actual??null};
+  const stats={...base,...tuitionBalanceState(account,month,base.balance,current),attendanceMonth,previousRegistered:previousRegistered(account,month,compute,current),madeUp:prior?.madeUp??null,madeUpDates:prior?.madeUpDates??[],absent:prior?.absent??null,absentDates:prior?.absentDates??[],actual:prior?.actual??null};
+  const overrides=account.months?.[month]?.statsOverrides||{};
+  for(const key of ['previousRegistered','madeUp','absent','actual'])if(Number.isSafeInteger(overrides[key])&&overrides[key]>=0)stats[key]=overrides[key];
+  for(const key of ['madeUpDates','absentDates'])if(Array.isArray(overrides[key]))stats[key]=overrides[key];
+  return {...stats,...tuitionBillingBalance(account,month,stats,[],current)};
 }
 // A balance-only recovery is not a full billing snapshot. Wait for live month
 // data when registration is absent, then overlay only saved fields.
