@@ -188,3 +188,11 @@ Firestore managed export cần Google Cloud Storage và quyền phù hợp. Vớ
 - **Trang trắng/404:** phải truy cập `/happychild/` qua HTTP(S), không mở file trực tiếp.
 - **Đang kết nối quá lâu:** kiểm tra mạng hoặc trình chặn quảng cáo có chặn `gstatic.com` / `firebaseapp.com`; giao diện sẽ hiện nút tải lại thay vì quay vô hạn.
 - **Cần index:** bản hiện tại tự sắp xếp lịch tuần ở trình duyệt nên không cần composite index `date + startTime`; với truy vấn mới khác, deploy `firestore.indexes.json` hoặc dùng link Firebase trả về trong console.
+
+## Bản dự phòng giữa website và local
+
+Nút **Đồng bộ bản local** mở `local-backup.html`. Bấm **Kết nối với địa chỉ còn lại** và giữ hai cửa sổ mở: mỗi 5 giây, dữ liệu IndexedDB HappyChild được sao chép hai chiều qua `postMessage` với kiểm tra chính xác origin, cửa sổ và mã kết nối. Chạy `start-local.bat` trước. Không dùng quota Firebase và không sao chép thông tin đăng nhập.
+
+Bản sao bao gồm dữ liệu đã đọc, hàng đợi chưa gửi và dấu các yêu cầu đã hoàn tất. Nó không phải bản xuất toàn bộ Firestore: các tuần chưa từng tải sẽ chưa có trong bộ nhớ đệm. Mỗi yêu cầu vẫn giữ tài khoản sở hữu. Bản được sao chép không tự chạy lại; sau khi quota hồi phục, đăng nhập đúng tài khoản và bấm **Đối chiếu và gửi bản chờ lên Firebase** ở một địa chỉ. Các trường hợp đã ghi một phần, thiếu dữ liệu gốc hoặc xung đột được giữ lại để kiểm tra. Bộ nhớ đệm chỉ phục vụ xem/đối chiếu, không dùng để ghi đè Firestore.
+
+Dùng **Tải toàn bộ bản sao JSON** để lưu thêm một bản ra máy, hoặc **Nhập bản sao JSON** để phục hồi vào trình duyệt. Tệp này chứa dữ liệu học sinh nên giữ riêng trên máy, không đưa vào Git. Đồng bộ giữa hai origin cần cùng trình duyệt/profile có dữ liệu cần sao chép; đóng cửa sổ kết nối thì việc sao chép dừng.

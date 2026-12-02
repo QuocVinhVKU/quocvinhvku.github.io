@@ -3,7 +3,7 @@ import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/11.1.0/fire
 import {collection,doc,query,where,getDocsFromServer,getDocFromServer,runTransaction,FieldPath,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 import {planTuitionHistoryClose,rollbackRecordedBalance} from './tuition-history-close-plan.js?v=20261130-2';
 import {encodeData,canonicalData} from './data-codec.js';
-import {listPending} from './local-pending.js?v=20261105-pending4';
+import {listPending} from './local-pending.js?v=20261202-mirror1';
 import {monthNow} from './tuition-model.js?v=20261130-carry1';
 const $=id=>document.getElementById(id);
 const rows=snap=>snap.docs.map(s=>({id:s.id,...s.data()}));

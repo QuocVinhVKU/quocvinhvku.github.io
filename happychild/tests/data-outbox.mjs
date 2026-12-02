@@ -45,3 +45,6 @@ preflightError=undefined;conflict='';entries[0]={...entries[0],name:'saveNote',s
 entries=[{id:'account-scope',uid:'u',kind:'data-action',status:'pending',savedAt:'2026-11-05'}];
 auth.currentUser={uid:'other'};await sync(auth.currentUser);assert.equal(entries.length,1);
 console.log('PASS durable quota queue, dedup, replay once, validation, partial-write hold, conflict and account isolation');
+auth.currentUser={uid:'u'};entries=[{id:'mirror',uid:'u',kind:'data-action',status:'pending',mirrorReplica:true}];
+assert.equal((await sync(auth.currentUser)).synced,0);assert.equal(entries.length,1);assert.equal(calls,2);
+console.log('PASS mirrored data requests do not auto-replay');

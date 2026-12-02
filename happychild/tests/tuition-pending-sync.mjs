@@ -30,3 +30,6 @@ server={a:{months:{'2026-10':{statsOverrides:{balance:0}}}}};
 saved=[];removed=[];
 const protectedResult=await sync(user);
 assert.equal(protectedResult.protected,1);assert.equal(entries[0].status,'protected');assert.equal(entries[0].protectedValue,0);assert.equal(saved.length,0);assert.equal(removed.length,0);
+entries=[{id:'mirror',kind:'tuition-month',mirrorReplica:true,status:'pending'}];saved=[];removed=[];
+assert.equal((await sync(user)).synced,0);assert.equal(saved.length,0);assert.equal(removed.length,0);
+console.log('PASS mirrored tuition requests do not auto-replay');

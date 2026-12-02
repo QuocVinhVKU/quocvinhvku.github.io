@@ -1,14 +1,13 @@
 @echo off
 setlocal
 cd /d "%~dp0.."
-set "PY_EXE=C:\Users\kurob\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
+powershell -NoProfile -Command "try { $r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://127.0.0.1:8080/happychild/'; if($r.StatusCode -eq 200){exit 0}else{exit 1} } catch { exit 1 }"
+if not errorlevel 1 goto ready
 
-if not exist "%PY_EXE%" (
-  for /f "delims=" %%P in ('where py.exe 2^>nul') do if not defined PY_FOUND set "PY_FOUND=%%P"
-  if defined PY_FOUND set "PY_EXE=%PY_FOUND%"
-)
+set "PY_EXE="
+for /f "usebackq delims=" %%P in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0find-python.ps1"`) do if not defined PY_EXE set "PY_EXE=%%P"
 
-if not exist "%PY_EXE%" (
+if not defined PY_EXE (
   echo Khong tim thay Python de chay HappyChild.
   echo Hay cai Python, sau do thu lai.
   pause

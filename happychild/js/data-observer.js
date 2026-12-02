@@ -1,11 +1,12 @@
 import * as sdk from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 import {auth} from './firebase.js?v=20260826-5';
-import {readDocumentCache,saveDocumentCache,isQuotaExceeded} from './local-pending.js?v=20261107-sync2';
+import {readDocumentCache,saveDocumentCache,isQuotaExceeded} from './local-pending.js?v=20261202-mirror1';
 import {encodeData,decodeData,canonicalData} from './data-codec.js';
 import {samePendingRead} from './data-conflict-policy.js?v=20261107-sync2';
 export * from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 let context=null;
 const memory=new Map(),fresh=new WeakSet(),specs=new WeakMap();
+if(typeof window!=='undefined')window.addEventListener('happychild-local-mirror-updated',()=>memory.clear());
 export const setDataContext=value=>{context=value;};
 export const getDataContext=()=>context;
 function remember(ref,data,uid=auth.currentUser?.uid){if(!uid)return;const key=`${uid}:${ref.path}`,encoded=data===null?null:encodeData(data,uid);memory.set(key,encoded);saveDocumentCache(uid,ref.path,encoded).catch(console.warn);}
@@ -22,9 +23,23 @@ export async function getDoc(ref){const ctx=context,uid=ctx?.uid||auth.currentUs
 export const getDocFromServer=async ref=>captureSnapshot(await sdk.getDocFromServer(ref),context,auth.currentUser?.uid);
 function queryCache(q,snap,uid){const spec=specs.get(q);if(!uid||!spec||!spec.clauses.every(Boolean)||snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)return;const value={spec:encodeData(spec,uid),rows:snap.docs.map(d=>({path:d.ref.path,value:encodeData(d.data(),uid)}))};const key='query:'+canonicalData(value.spec);memory.set(`${uid}:${key}`,value);saveDocumentCache(uid,key,value).catch(console.warn);}
 async function readQuery(q,reader){const ctx=context,uid=ctx?.uid||auth.currentUser?.uid;let snap;try{snap=await reader(q);}catch(e){if(ctx){const spec=specs.get(q);let before;if(spec&&spec.clauses.every(Boolean)){before=await cached('query:'+canonicalData(encodeData(spec,uid)),uid);if(!before)before=await cached('query:'+canonicalData(encodeData({path:spec.path,clauses:[]},uid)),uid);}if(before)ctx.queries.push(before);else ctx.unknown=true;}throw e;}snap.docs.forEach(d=>{remember(d.ref,d.data(),uid);record(d.ref,d.data(),ctx);});queryCache(q,snap,uid);if(ctx){const spec=specs.get(q);if(spec&&spec.clauses.every(Boolean))ctx.queries.push({spec:encodeData(spec,ctx.uid),rows:snap.docs.map(d=>({path:d.ref.path,value:encodeData(d.data(),ctx.uid)}))});else ctx.unknown=true;}return snap;}
-export const getDocs=q=>readQuery(q,sdk.getDocs);
+const retryable=e=>isQuotaExceeded(e)||/offline|unavailable|network-request-failed/.test(`${e?.code} ${e?.message}`);
+async function cachedQuery(q,uid){
+ const spec=specs.get(q);if(!uid||!spec||!spec.clauses.every(Boolean))return null;
+ const saved=await cached('query:'+canonicalData(encodeData(spec,uid)),uid);if(!saved)return null;
+ const docs=saved.rows.map(r=>({id:r.path.split('/').pop(),ref:sdk.doc(q.firestore,r.path),exists:()=>true,data:()=>decodeData(r.value,{uid},sdk.Timestamp)}));
+ return {docs,size:docs.length,empty:!docs.length,metadata:{fromCache:true,hasPendingWrites:false},forEach:fn=>docs.forEach(fn)};
+}
+export const getDocs=async q=>{try{return await readQuery(q,sdk.getDocs);}catch(e){if(!context&&retryable(e)){const snap=await cachedQuery(q,auth.currentUser?.uid);if(snap)return snap;}throw e;}};
 export const getDocsFromServer=q=>readQuery(q,sdk.getDocsFromServer);
-export function onSnapshot(ref,...args){const uid=auth.currentUser?.uid,index=args.findIndex(v=>typeof v==='function');if(index>=0){const cb=args[index];args[index]=snap=>{if(snap.docs){snap.docs.forEach(d=>remember(d.ref,d.data(),uid));queryCache(ref,snap,uid);}else remember(snap.ref,snap.exists()?snap.data():null,uid);cb(snap);};}return sdk.onSnapshot(ref,...args);}
+export function onSnapshot(ref,...args){
+ const uid=auth.currentUser?.uid,index=args.findIndex(v=>typeof v==='function');let stopped=false,failed=false;
+ const cb=args[index],error=args[index+1];
+ const fallback=async e=>{if(!retryable(e)){error?.(e);return;}failed=true;try{const snap=await cachedQuery(ref,uid);if(!stopped&&uid===auth.currentUser?.uid){if(snap){window.dispatchEvent(new Event('happychild-showing-local-cache'));cb(snap);}else error?.(e);}}catch(ex){if(!stopped)error?.(ex);}};
+ if(index>=0){args[index]=snap=>{if(stopped||uid!==auth.currentUser?.uid)return;if(!snap.metadata?.fromCache&&!snap.metadata?.hasPendingWrites){if(snap.docs){snap.docs.forEach(d=>remember(d.ref,d.data(),uid));queryCache(ref,snap,uid);}else remember(snap.ref,snap.exists()?snap.data():null,uid);}cb(snap);};args[index+1]=fallback;}
+ const stop=sdk.onSnapshot(ref,...args),refresh=()=>{if(failed)fallback({code:'unavailable'});};window.addEventListener('happychild-local-mirror-updated',refresh);
+ return ()=>{stopped=true;stop();window.removeEventListener('happychild-local-mirror-updated',refresh);};
+}
 async function baseline(ref,ctx){
  if(!ctx||ctx.reads.has(ref.path))return;
  if(fresh.has(ref)){ctx.reads.set(ref.path,{path:ref.path,value:null});return;}

@@ -1,8 +1,8 @@
 import {auth,db} from './firebase.js?v=20260826-5';
 import {Timestamp} from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
-import {listPending,updatePending,removePending,isQuotaExceeded} from './local-pending.js?v=20261107-sync2';
+import {listPending,updatePending,removePending,isQuotaExceeded} from './local-pending.js?v=20261202-mirror1';
 import {encodeData,decodeData,canonicalData,replayDecision} from './data-codec.js';
-import {setDataContext,checkDataPreconditions} from './data-observer.js?v=20261107-sync2';
+import {setDataContext,checkDataPreconditions} from './data-observer.js?v=20261202-mirror1';
 import {mayRecheckConflict} from './data-conflict-policy.js?v=20261107-sync2';
 export const dataRetryable=e=>isQuotaExceeded(e)||/unavailable|offline|deadline-exceeded|network-request-failed|client is offline|Firebase không phản hồi/i.test(`${e?.code||''} ${e?.message||''}`);
 let serial=Promise.resolve(),syncing=false;
@@ -42,13 +42,14 @@ export async function syncDataOutbox(user){
  try{return await exclusive(async()=>{
   const entries=(await listPending(user.uid)).filter(e=>e.kind==='data-action'),result={synced:0,pending:0,review:0};
   for(const entry of entries){
+   if(entry.mirrorReplica){result.review++;continue;}
    if(auth.currentUser?.uid!==user.uid)break;
    if(entry.status!=='pending'&&!mayRecheckConflict(entry)){if(entry.status==='running')await updatePending({...entry,status:'review',error:'Lần lưu trước bị gián đoạn; cần kiểm tra server trước khi chạy lại.'});result.review++;break;}
    try{
     const conflict=await checkDataPreconditions(entry,db,user);
     if(conflict){await updatePending({...entry,status:'conflict',error:conflict,lastAttemptAt:new Date().toISOString()});result.review++;break;}
     if(!['store','tuition'].includes(entry.domain))throw Error('Nguồn thao tác không hợp lệ.');
-    const module=entry.domain==='tuition'?await import('./tuition-store.js?v=20261107-sync2'):await import('./store.js?v=20261107-sync2');
+    const module=entry.domain==='tuition'?await import('./tuition-store.js?v=20261202-mirror1'):await import('./store.js?v=20261202-mirror1');
     if(!ACTION_LABELS[entry.name]||typeof module[entry.name]!=='function')throw Error('Thao tác chưa được hỗ trợ để đồng bộ an toàn.');
     await execute(entry,module[entry.name],decodeData(entry.args,user,Timestamp));result.synced++;
    }catch(e){result.pending++;if(e.code!=='local/queued')await updatePending({...entry,status:dataRetryable(e)?entry.status:'review',error:dataRetryable(e)?`Chưa thể đối chiếu/gửi lại: ${e.message}`:e.message,lastAttemptAt:new Date().toISOString()});break;}

@@ -1,9 +1,9 @@
-import * as core from './store.js?v=20261107-sync2';
-import {durableDataAction} from './data-outbox.js?v=20261107-sync2';
+import * as core from './store.js?v=20261202-mirror1';
+import {durableDataAction} from './data-outbox.js?v=20261202-mirror1';
 import {auth} from './firebase.js?v=20260826-5';
-import {listPending} from './local-pending.js?v=20261107-sync2';
+import {listPending} from './local-pending.js?v=20261202-mirror1';
 import {projectLocalSessions} from './session-local-view.js';
-export * from './store.js?v=20261107-sync2';
+export * from './store.js?v=20261202-mirror1';
 const action=name=>(...args)=>durableDataAction('store',name,args,core[name]);
 export const saveAttendanceReportCloud=action('saveAttendanceReportCloud');
 export const saveStudent=action('saveStudent');

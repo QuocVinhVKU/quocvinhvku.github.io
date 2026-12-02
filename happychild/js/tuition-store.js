@@ -1,5 +1,5 @@
 import {db} from "./firebase.js?v=20260826-5";
-import {collection,doc,onSnapshot,runTransaction,serverTimestamp,FieldPath,getDocsFromServer} from "./data-observer.js?v=20261107-sync2";
+import {collection,doc,onSnapshot,runTransaction,serverTimestamp,FieldPath,getDocsFromServer} from "./data-observer.js?v=20261202-mirror1";
 import {dateKey,monthDates,nextMonth,previousMonth,monthNow} from "./tuition-model.js?v=20261105-history1";
 
 // Close only the actual current month. Never backfill a past month's balance

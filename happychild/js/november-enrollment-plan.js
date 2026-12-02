@@ -8,8 +8,9 @@ export const ENROLLMENT_CHANGES=[
 const key=value=>String(value||'').normalize('NFC').toLocaleUpperCase('vi').replaceAll('THUỲ','THÙY').trim().replace(/\s+/g,' ');
 const dateAt=(start,day)=>new Date(Date.parse(`${start}T12:00:00+07:00`)+day*86400000).toISOString().slice(0,10);
 const sameSlot=(a,b)=>a.dayOfWeek===b.dayOfWeek&&a.startTime===b.startTime&&a.endTime===b.endTime&&a.teacherId===b.teacherId;
-const unique=(rows,name,label)=>{
-  const matches=rows.filter(row=>[row.fullName,row.shortName].some(value=>key(value)===key(name))&&!row.archived);
+const unique=(rows,name,label,aliases=[])=>{
+  const names=new Set([name,...aliases].map(key));
+  const matches=rows.filter(row=>[row.fullName,row.shortName].some(value=>names.has(key(value)))&&!row.archived);
   if(matches.length!==1||matches[0].active===false)throw Error(`Cần đúng một ${label} đang hoạt động: ${name}.`);
   return matches[0];
 };
@@ -18,9 +19,12 @@ export function planNovemberEnrollment({students,teachers,templates,weeks,leaves
   const operations=[],summary=[];
   for(const startKey of weekKeys)if(weeks.filter(w=>w.startKey===startKey).length!==1)throw Error(`Chưa tìm thấy đúng một tuần bắt đầu ${startKey}.`);
   for(const change of changes){
-    const student=unique(students,change.name,'học sinh'),teacher=unique(teachers,change.teacher,'giáo viên');
+    const student=unique(students,change.name,'học sinh',change.aliases),teacher=change.teacher?unique(teachers,change.teacher,'giáo viên'):null;
     if(options.setEnrollmentStart&&student.enrollmentStartDate!==change.from)operations.push({path:`students/${student.id}`,data:{enrollmentStartDate:change.from},create:false});
-    const desired=[1,3,5].map(dayOfWeek=>({id:`${idPrefix}-${student.id}-${dayOfWeek}`,studentId:student.id,teacherId:teacher.id,dayOfWeek,startTime:change.startTime,endTime:change.endTime,capacity:1,active:true,note:''}));
+    const slots=change.slots||[1,3,5].map(dayOfWeek=>({dayOfWeek,startTime:change.startTime,endTime:change.endTime}));
+    if(new Set(slots.map(s=>s.dayOfWeek)).size!==slots.length||slots.some(s=>!Number.isInteger(s.dayOfWeek)||s.dayOfWeek<0||s.dayOfWeek>6||!/^\d{2}:00$/.test(s.startTime)||!/^\d{2}:00$/.test(s.endTime)||s.startTime>=s.endTime||s.endTime>'23:00'))throw Error('Lịch cố định phải có giờ hợp lệ và không trùng thứ.');
+    const desired=slots.map(slot=>({id:`${idPrefix}-${student.id}-${slot.dayOfWeek}`,studentId:student.id,teacherId:slot.teacher?unique(teachers,slot.teacher,'giáo viên').id:teacher?.id,dayOfWeek:slot.dayOfWeek,startTime:slot.startTime,endTime:slot.endTime,capacity:1,active:true,note:''}));
+    if(desired.some(slot=>!slot.teacherId))throw Error('Thiếu giáo viên cho lịch cố định.');
     // Keep matching template IDs so future week creation and existing references agree.
     const used=new Set();
     for(const target of desired){
@@ -45,11 +49,11 @@ export function planNovemberEnrollment({students,teachers,templates,weeks,leaves
         if(old)usedSessions.add(old.id);
         const changing=!old||!sameSlot(old,target);
         if(changing&&old&&(old.teacherLeaveAction||!(options.preserveAbsence?['scheduled','attended','absent']:['scheduled','attended']).includes(old.status)))throw Error(`Buổi ${change.name} ngày ${dateKey} có nghỉ/học bù hoặc cô thay; cần đối chiếu.`);
-        if(changing&&leaves.some(l=>l.teacherId===teacher.id&&l.startDate<=dateKey&&l.endDate>=dateKey&&(l.leaveType==='full_day'||l.startTime<target.endTime&&target.startTime<l.endTime)))throw Error(`${change.teacher} có nghỉ phép ngày ${dateKey}.`);
+        if(changing&&leaves.some(l=>l.teacherId===target.teacherId&&l.startDate<=dateKey&&l.endDate>=dateKey&&(l.leaveType==='full_day'||l.startTime<target.endTime&&target.startTime<l.endTime)))throw Error(`Giáo viên có nghỉ phép ngày ${dateKey}.`);
         if(!old&&week.sessions.some(s=>s.studentId===student.id&&s.dateKey===dateKey&&!['absent','holiday','cancelled'].includes(s.status)&&s.startTime<target.endTime&&target.startTime<s.endTime))throw Error(`${change.name} có buổi khác trùng giờ ngày ${dateKey}.`);
         const id=old?.id||`template-${target.id}`;
         if(!old&&week.sessions.some(s=>s.id===id))throw Error(`Mã buổi ${id} đã tồn tại; cần đối chiếu.`);
-        const data={studentId:student.id,teacherId:teacher.id,dayOfWeek:target.dayOfWeek,startTime:target.startTime,endTime:target.endTime,capacity:old?.capacity||1,sourceTemplateId:target.id,dateKey};
+        const data={studentId:student.id,teacherId:target.teacherId,dayOfWeek:target.dayOfWeek,startTime:target.startTime,endTime:target.endTime,capacity:old?.capacity||1,sourceTemplateId:target.id,dateKey};
         if(!old){
           const holiday=holidays.find(h=>h.startDate<=dateKey&&h.endDate>=dateKey);
           Object.assign(data,{type:'regular',status:holiday?'holiday':'scheduled',note:holiday?(holiday.name||'Nghỉ lễ'):'',...(holiday?{holidayId:holiday.id}:{})});
@@ -66,7 +70,7 @@ export function planNovemberEnrollment({students,teachers,templates,weeks,leaves
         operations.push({path:`weeks/${week.id}/sessions/${old.id}`,data:{status:'cancelled'},create:false});
       }
     }
-    summary.push({student:change.name,from:change.from,teacher:change.teacher,startTime:change.startTime,endTime:change.endTime});
+    summary.push(change.slots?{student:student.fullName,from:change.from,teacher:change.teacher||'Theo từng ca',slots:change.slots}:{student:change.name,from:change.from,teacher:change.teacher,startTime:change.startTime,endTime:change.endTime});
   }
   return {operations,summary};
 }

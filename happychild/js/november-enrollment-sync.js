@@ -1,7 +1,7 @@
 import {db} from './firebase.js?v=20260826-5';
 import {collection,doc,getDocFromServer,getDocsFromServer,runTransaction,serverTimestamp,Timestamp} from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 import {encodeData,canonicalData} from './data-codec.js';
-import {ENROLLMENT_CORRECTION_ID,ENROLLMENT_WEEKS,ENROLLMENT_CHANGES,planNovemberEnrollment} from './november-enrollment-plan.js?v=20261117-3';
+import {ENROLLMENT_CORRECTION_ID,ENROLLMENT_WEEKS,ENROLLMENT_CHANGES,planNovemberEnrollment} from './november-enrollment-plan.js?v=20261202-1';
 
 const rows=snap=>snap.docs.map(s=>({id:s.id,...s.data()}));
 const bangkokDate=value=>{
@@ -21,15 +21,21 @@ export async function syncNovemberEnrollment(user,correction=null){
   const weeks=[];
   for(const snap of weekSnap.docs){
     const startKey=bangkokDate(snap.data().startDate);
-    if(correction?.from?startKey<correction.from:!ENROLLMENT_WEEKS.includes(startKey))continue;
+    if(correction?.from?bangkokDate(snap.data().endDate)<correction.from:!ENROLLMENT_WEEKS.includes(startKey))continue;
     keep(snap);
     const sessions=await getDocsFromServer(collection(db,'weeks',snap.id,'sessions'));
     sessions.docs.forEach(keep);
     weeks.push({id:snap.id,startKey,sessions:rows(sessions)});
   }
   const options=correction?{changes:correction.changes,weekKeys:weeks.map(w=>w.startKey),idPrefix:correction.id,preserveEarlier:true,preserveAbsence:true,setEnrollmentStart:correction.setEnrollmentStart===true,reconcileElapsed:correction.reconcileElapsed===true,now:new Date().toISOString()}:{};
-  if(correction&&!weeks.some(w=>w.startKey===correction.from))throw Error(`Chưa có tuần bắt đầu ${correction.from}.`);
-  const plan=planNovemberEnrollment({students:rows(studentSnap),teachers:rows(teacherSnap),templates:rows(templateSnap),weeks,leaves:rows(leaveSnap),holidays:rows(holidaySnap)},options);
+  if(correction&&!weeks.some(w=>w.startKey<=correction.from))throw Error(`Chưa có tuần chứa ngày ${correction.from}.`);
+  const historicalWeeks=[];
+  if(correction?.includeHistory)for(const snap of weekSnap.docs.filter(s=>bangkokDate(s.data().startDate)<correction.from).sort((a,b)=>bangkokDate(b.data().startDate).localeCompare(bangkokDate(a.data().startDate))).slice(0,4)){
+    keep(snap);const sessions=await getDocsFromServer(collection(db,'weeks',snap.id,'sessions'));sessions.docs.forEach(keep);
+    historicalWeeks.push({id:snap.id,startKey:bangkokDate(snap.data().startDate),sessions:rows(sessions)});
+  }
+  const input={students:rows(studentSnap),teachers:rows(teacherSnap),templates:rows(templateSnap),weeks,historicalWeeks,leaves:rows(leaveSnap),holidays:rows(holidaySnap)};
+  const plan=correction?.planner?correction.planner(input,options):planNovemberEnrollment(input,options);
   for(const op of plan.operations)if(!guards.has(op.path))keep(await getDocFromServer(doc(db,op.path)));
   const signature=data=>canonicalData(encodeData(data,user.uid));
   const result=await runTransaction(db,async tx=>{

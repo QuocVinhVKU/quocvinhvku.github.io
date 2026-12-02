@@ -1,6 +1,6 @@
 import {auth} from './firebase.js?v=20260826-5';
-import {listPending} from './local-pending.js?v=20261107-sync2';
-import {syncDataOutbox} from './data-outbox.js?v=20261107-sync2';
+import {listPending} from './local-pending.js?v=20261202-mirror1';
+import {syncDataOutbox} from './data-outbox.js?v=20261202-mirror1';
 let banner,lastResult='',busy=false;
 export async function refreshDataNotice(){
  const uid=auth.currentUser?.uid;

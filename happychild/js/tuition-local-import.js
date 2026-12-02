@@ -1,4 +1,4 @@
-import {listPending,queueTuitionBalance,updatePending} from './local-pending.js?v=20261105-pending4';
+import {listPending,queueTuitionBalance,updatePending} from './local-pending.js?v=20261202-mirror1';
 import {protectedBalance} from './tuition-balance-policy.js';
 export async function importLocalBalances(payload,user,accounts=[]){
  if(!user?.uid||!Array.isArray(payload?.rows)||payload.rows.length>1000)throw Error('Tệp bản lưu không hợp lệ.');

@@ -1,12 +1,13 @@
 import {db} from './firebase.js?v=20260826-5';
 import {doc,getDocFromServer} from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
-import {saveTuitionMonth,closeTuitionAccountBalance} from './tuition-store.js?v=20261105-preserve7';
-import {listPending,removePending,updatePending,isQuotaExceeded} from './local-pending.js?v=20261001-1';
+import {saveTuitionMonth,closeTuitionAccountBalance} from './tuition-store.js?v=20261202-mirror1';
+import {listPending,removePending,updatePending,isQuotaExceeded} from './local-pending.js?v=20261202-mirror1';
 import {classifyTuitionPending} from './tuition-pending-decision.js?v=20261105-preserve7';
 
 export async function syncPendingTuition(user){
   const entries=(await listPending(user.uid)).filter(item=>['tuition-month','tuition-balance'].includes(item.kind)),result={synced:0,pending:0,protected:0,conflicts:0,errors:[]};
   for(const entry of entries){
+    if(entry.mirrorReplica||entry.mirrorConflict||['review','running','manual'].includes(entry.status)){result.conflicts++;continue;}
     if(entry.status==='protected'){result.protected++;continue;}
     if(entry.status==='conflict'){result.conflicts++;continue;}
     try{
