@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {selectTuitionMonthStats,tuitionStats,tuitionMoney} from '../js/tuition-model.js';
+const person={id:'khoi',active:true};
+const templates=[0,2,4].map(dayOfWeek=>({studentId:person.id,active:true,dayOfWeek,startTime:'19:00',endTime:'20:00'}));
+const now=new Date('2026-12-02T12:00:00+07:00');
+const old=tuitionStats({person,month:'2026-12',templates,now});assert.equal(old.registered,13);
+const live=tuitionStats({person,month:'2026-12',templates:[...templates,{studentId:person.id,active:true,dayOfWeek:5,startTime:'18:00',endTime:'19:00'}],now});
+assert.equal(live.registered,17);
+const snapshot={...old,capturedAt:'2026-12-01T10:00:00Z'};
+assert.equal(selectTuitionMonthStats(live,snapshot,'2026-12','2026-12').registered,17);
+assert.equal(selectTuitionMonthStats(live,snapshot,'2027-01','2026-12').registered,17);
+assert.equal(selectTuitionMonthStats(live,snapshot,'2026-11','2026-12').registered,13);
+assert.equal(selectTuitionMonthStats(null,snapshot,'2026-12','2026-12').registered,13);
+assert.equal(snapshot.registered,13,'Preserve saved evidence');
+assert.equal(tuitionMoney(290000,live.registered,0).total,4930000);
+console.log('PASS current/future pending invoice uses live 17 sessions, historical snapshot retained, loading fallback and fee inputs unchanged');

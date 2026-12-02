@@ -109,6 +109,11 @@ export function mergeTuitionSnapshot(base,snapshot) {
   if(!base&&!validRegistration)return null;
   return {...(base||{}),...snapshot,dates:Array.isArray(snapshot.dates)?snapshot.dates:base?.dates||[]};
 }
+// Pending invoice edits preserve fee/note inputs, not a frozen current timetable.
+export function selectTuitionMonthStats(live,snapshot,month,current=monthNow()) {
+  if(month>=current&&live)return live;
+  return mergeTuitionSnapshot(live,snapshot);
+}
 export const normalizeName = name => String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase().replace(/[^a-z0-9]/g,"");
 export function orderedMonths(account, current = monthNow()) {
   const keys = new Set([current, nextMonth(current), ...Object.keys(account.months||{}), ...(account.history||[]).map(x=>x.month)]);
