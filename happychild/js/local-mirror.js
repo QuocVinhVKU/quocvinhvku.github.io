@@ -27,7 +27,7 @@ window.addEventListener('message',async event=>{
 });
 $('connect').onclick=()=>{
  if(!peerOrigin)return say('Chỉ hỗ trợ website chính thức và 127.0.0.1:8080.');
- nonce=crypto.randomUUID();peer=window.open(`${peerOrigin}/happychild/local-backup.html#bridge=${nonce}`,'happychild-local-mirror');
+ nonce=crypto.randomUUID();peer=window.open(`${peerOrigin}/happychild/local-backup.html#bridge=${nonce}`,`happychild-local-mirror-${nonce}`);
  if(!peer)return say('Trình duyệt chặn cửa sổ kết nối. Cho phép mở cửa sổ rồi thử lại.');
  clearInterval(timer);lastSuccess=0;const started=Date.now();say('Đang kết nối… Nếu local chưa chạy, mở start-local.bat.');
  timer=setInterval(()=>{if(peer.closed){clearInterval(timer);say('Kết nối đã đóng. Bản sao đã nhận vẫn nằm trong trình duyệt.');return;}if(busy&&Date.now()-(lastSuccess||started)>15000)busy=false;exchange();if(!lastSuccess&&Date.now()-started>15000)say('Chưa kết nối được. Hãy mở start-local.bat và kiểm tra website đã có bản cập nhật.');},5000);
