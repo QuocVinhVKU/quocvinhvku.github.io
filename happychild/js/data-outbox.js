@@ -49,7 +49,7 @@ export async function syncDataOutbox(user){
     const conflict=await checkDataPreconditions(entry,db,user);
     if(conflict){await updatePending({...entry,status:'conflict',error:conflict,lastAttemptAt:new Date().toISOString()});result.review++;break;}
     if(!['store','tuition'].includes(entry.domain))throw Error('Nguồn thao tác không hợp lệ.');
-    const module=entry.domain==='tuition'?await import('./tuition-store.js?v=20261202-mirror1'):await import('./store.js?v=20261202-mirror1');
+    const module=entry.domain==='tuition'?await import('./tuition-store.js?v=20261207-rates1'):await import('./store.js?v=20261202-mirror1');
     if(!ACTION_LABELS[entry.name]||typeof module[entry.name]!=='function')throw Error('Thao tác chưa được hỗ trợ để đồng bộ an toàn.');
     await execute(entry,module[entry.name],decodeData(entry.args,user,Timestamp));result.synced++;
    }catch(e){result.pending++;if(e.code!=='local/queued')await updatePending({...entry,status:dataRetryable(e)?entry.status:'review',error:dataRetryable(e)?`Chưa thể đối chiếu/gửi lại: ${e.message}`:e.message,lastAttemptAt:new Date().toISOString()});break;}

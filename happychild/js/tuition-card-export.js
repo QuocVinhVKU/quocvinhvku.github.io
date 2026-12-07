@@ -1,4 +1,4 @@
-import {cell,zipStore,tuitionExportRow} from './tuition-export.js?v=20261201-roll1';
+import {cell,zipStore,tuitionExportRow} from './tuition-export.js?v=20261207-rates1';
 import {monthNow,monthLabel,previousMonth} from './tuition-model.js?v=20260930-6';
 import {tuitionExportMonths} from './tuition-export-roster.js?v=20260930-1';
 const xml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -26,7 +26,7 @@ function makeSheet(template,account,month,data,now){
     body+=makeRow(r+1,pad(labels),style[1],48);
     body+=makeRow(r+2,pad(values),style[2],Math.max(52,Math.min(180,Math.ceil(String(values[6]||'').length/23)*15)),source?{}:{9:`IF(ISNUMBER(H${r+4}),H${r+4}-I${r+4},"")`});
     body+=makeRow(r+3,pad(feeLabels),style[3],38);
-    body+=makeRow(r+4,pad(fees),style[4],34,source?{}:{7:`IF(AND(ISNUMBER(B${r+4}),ISNUMBER(G${r+4})),B${r+4}*G${r+4},"")`});
+    body+=makeRow(r+4,pad(fees),style[4],row?.fixedAmounts?60:34,source||row?.fixedAmounts?{}:{7:`IF(AND(ISNUMBER(B${r+4}),ISNUMBER(G${r+4})),B${r+4}*G${r+4},"")`});
     merges.push(`A${r}:J${r}`,`H${r+1}:I${r+1}`,`H${r+2}:I${r+2}`,`A${r+2}:A${r+4}`,`J${r+2}:J${r+4}`,`B${r+3}:F${r+3}`,`B${r+4}:F${r+4}`);
   });
   return template.parts['xl/worksheets/sheet1.xml'].replace(/<sheetData\s*\/>/,`<sheetData>${body}</sheetData><mergeCells count="${merges.length}">${merges.map(ref=>`<mergeCell ref="${ref}"/>`).join('')}</mergeCells>`).replace(/<dimension\b[^>]*\/>/,`<dimension ref="A1:J${cards.length*6+2}"/>`).replace(/<sheetView\b([^>]*)\/>/,(_,attributes)=>`<sheetView${attributes} zoomScale="70" zoomScaleNormal="100" />`);

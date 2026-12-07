@@ -1,3 +1,4 @@
+import {tuitionFee} from './tuition-rates.js?v=20261207-rates1';
 import {monthLabel,previousMonth,tuitionMoney,monthNow} from './tuition-model.js?v=20261105-closed-only1';
 
 const currency=value=>typeof value==='number'&&Number.isFinite(value)?`${new Intl.NumberFormat('vi-VN').format(value)} ₫`:'—';
@@ -10,7 +11,7 @@ export function tuitionJpgData({name,month,status='',stats=null,config={},source
   const registered=stats?.registered??fees[1]??null;
   const unitFee=sourceOnly?fees[6]??null:config.unitFee??fees[6]??null;
   const adjustment=config.adjustment??0;
-  const computed=!sourceOnly&&registered!==null&&unitFee!==null?tuitionMoney(Number(unitFee),Number(registered),Number(adjustment)):null;
+  const computed=!sourceOnly&&registered!==null&&unitFee!==null?tuitionFee({...config,unitFee:Number(unitFee),adjustment:Number(adjustment)},stats):null;
   return {
     name:String(name||imported[0]||'Học sinh'),month,status,
     previousMonth:monthLabel(previousMonth(month)),
@@ -23,7 +24,7 @@ export function tuitionJpgData({name,month,status='',stats=null,config={},source
     absentDates:stats?.absentDates??[],
     actual:stats?.actual??imported[5]??null,
     note:sourceOnly?[imported[6],imported[7],fees[8]].filter(item=>item!==null&&item!==undefined&&item!=='').join(' · '):String(config.note??imported[6]??''),
-    registered,unitFee,monthly:computed?.monthly??fees[7]??null,
+    registered,unitFee,unitFeeLabel:computed?.mixed?computed.rateLabel:null,monthly:computed?.monthly??fees[7]??null,
     adjustment:computed?Number(adjustment):null,
     total:computed?.total??imported[9]??null,
   };
@@ -61,7 +62,9 @@ export function drawTuitionJpg(ctx,data) {
   // 4x rendering keeps Vietnamese text and table borders sharp when printed.
   const W=1600,scale=4,left=48,tableWidth=W-left*2;
   const nameWidth=180,statWidth=150,adjustWidth=235,totalWidth=189;
-  const headerH=82,subHeaderH=58,subDataH=64;
+  const headerH=82,subHeaderH=58;
+  ctx.font='600 17px Arial';
+  const subDataH=data.unitFeeLabel?Math.max(64,wrap(ctx,data.unitFeeLabel,statWidth-20).length*25+24):64;
   const rowValues=[value(data.previousRegistered),attendanceValue(data.absent,data.absentDates),attendanceValue(data.madeUp,data.madeUpDates),value(data.actual),value(data.balanceDisplay??data.balance),value(data.note)];
   // Notes and date lists must grow the row, not disappear or overlap nearby cells.
   ctx.font='600 17px Arial';
@@ -97,7 +100,7 @@ export function drawTuitionJpg(ctx,data) {
   tableCell(ctx,feeX+statWidth,y+headerH+dataH,splitWidth,subHeaderH,'Học phí tháng',{header:true,small:true});
   tableCell(ctx,feeX+statWidth+splitWidth,y+headerH+dataH,splitWidth,subHeaderH,'Ghi chú / giảm trừ',{header:true,small:true});
   tableCell(ctx,currentX,y+headerH+dataH+subHeaderH,currentWidth,subDataH,`${value(data.registered)} buổi`);
-  tableCell(ctx,feeX,y+headerH+dataH+subHeaderH,statWidth,subDataH,currency(data.unitFee),{small:true});
+  tableCell(ctx,feeX,y+headerH+dataH+subHeaderH,statWidth,subDataH,data.unitFeeLabel||currency(data.unitFee),{small:true});
   tableCell(ctx,feeX+statWidth,y+headerH+dataH+subHeaderH,splitWidth,subDataH,currency(data.monthly),{small:true});
   tableCell(ctx,feeX+statWidth+splitWidth,y+headerH+dataH+subHeaderH,splitWidth,subDataH,currency(data.adjustment),{small:true});
   return H;

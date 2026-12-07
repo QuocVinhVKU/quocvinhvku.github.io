@@ -1,3 +1,4 @@
+import * as rates from '../js/tuition-rates.js';
 // Run with node --experimental-vm-modules; no Firebase writes or credentials.
 import vm from 'node:vm';
 import fs from 'node:fs/promises';
@@ -17,8 +18,9 @@ const api={getDocsFromServer:async()=>({docs:[]}),collection:(_db,...p)=>p.join(
 const sdk=new vm.SyntheticModule(Object.keys(api),function(){for(const[k,v]of Object.entries(api))this.setExport(k,v);},{context});
 const firebase=new vm.SyntheticModule(['db'],function(){this.setExport('db',{});},{context});
 const modelModule=new vm.SyntheticModule(Object.keys(model),function(){for(const[k,v]of Object.entries(model))this.setExport(k,v);},{context});
+const ratesModule=new vm.SyntheticModule(Object.keys(rates),function(){for(const[k,v]of Object.entries(rates))this.setExport(k,v);},{context});
 const module=new vm.SourceTextModule(await fs.readFile(new URL('../js/tuition-store.js',import.meta.url),'utf8'),{context});
-await module.link(specifier=>specifier.startsWith('./firebase')?firebase:specifier.startsWith('./tuition-model')?modelModule:sdk);await module.evaluate();
+await module.link(specifier=>specifier.startsWith('./firebase')?firebase:specifier.startsWith('./tuition-model')?modelModule:specifier.startsWith('./tuition-rates')?ratesModule:sdk);await module.evaluate();
 const {saveTuitionMonth,linkTuition,createTuitionAccount}=module.namespace,user={uid:'test'};
 const account={id:'a',...structuredClone(original)};
 await saveTuitionMonth(account,'2026-09',{unitFee:310000,adjustment:100000,note:'giảm trừ'},user);
@@ -40,3 +42,10 @@ assert.ok(writes.some(w=>w[0]==='set'&&w[1].startsWith('auditLogs/')));
 await saveTuitionMonth({id:'a',...structuredClone(database.get('tuitionAccounts/a'))},'2026-11',{unitFee:null},user);
 assert.equal(database.get('tuitionAccounts/a').months['2026-11'].unitFee,null,'Missing price must not become a free session');
 console.log('Tuition storage: isolated-month patch, immutable history, revision conflicts, link conflicts, duplicate protection, audit passed.');
+
+const rateConfig=[{startTime:'15:00',unitFee:250000,from:'2026-12-07'},{startTime:'16:00',unitFee:270000}];
+await saveTuitionMonth({id:'a',...structuredClone(database.get('tuitionAccounts/a'))},'2026-12',{unitFee:270000,sessionRates:rateConfig},user);
+assert.deepEqual(database.get('tuitionAccounts/a').months['2026-12'].sessionRates,rateConfig);
+await saveTuitionMonth({id:'a',...structuredClone(database.get('tuitionAccounts/a'))},'2026-12',{unitFee:270000,note:'new note'},user);
+assert.deepEqual(database.get('tuitionAccounts/a').months['2026-12'].sessionRates,rateConfig,'Older form must not erase multi-rate fees');
+console.log('PASS per-session prices saved, retained on unrelated edit');

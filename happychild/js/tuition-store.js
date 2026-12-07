@@ -1,3 +1,4 @@
+import {validateSessionRates} from './tuition-rates.js?v=20261207-rates1';
 import {db} from "./firebase.js?v=20260826-5";
 import {collection,doc,onSnapshot,runTransaction,serverTimestamp,FieldPath,getDocsFromServer} from "./data-observer.js?v=20261202-mirror1";
 import {dateKey,monthDates,nextMonth,previousMonth,monthNow} from "./tuition-model.js?v=20261105-history1";
@@ -122,7 +123,8 @@ export async function saveTuitionMonth(account,month,values,user) {
     if(!Object.hasOwn(statsOverrides,'balance')&&Object.hasOwn(before.statsOverrides||{},'balance'))statsOverrides.balance=before.statsOverrides.balance;
     const snapshot=values.snapshot?{...values.snapshot}:before.snapshot?{...before.snapshot}:null;
     if(snapshot&&snapshot.balance==null&&before.snapshot?.balance!=null)snapshot.balance=before.snapshot.balance;
-    const after={unitFee,adjustment,note,statsOverrides,revision:(before.revision||0)+1,...(snapshot?{snapshot}:{}),...(before.balanceClose?{balanceClose:before.balanceClose}:{}),...(before.balanceRecovery?{balanceRecovery:before.balanceRecovery}:{})};
+    const sessionRates=Object.hasOwn(values,'sessionRates')?validateSessionRates(values.sessionRates):before.sessionRates;
+    const after={unitFee,adjustment,note,statsOverrides,revision:(before.revision||0)+1,...(sessionRates?{sessionRates}:{}),...(snapshot?{snapshot}:{}),...(before.balanceClose?{balanceClose:before.balanceClose}:{}),...(before.balanceRecovery?{balanceRecovery:before.balanceRecovery}:{})};
     // Patch only this month; never overwrite another month's fees or import history.
     tx.update(ref,new FieldPath("months",month),after,"updatedAt",serverTimestamp(),"updatedBy",user.uid);
     if(studentRef){const oldBalance=Math.max(0,Number(studentSnap.data().makeupBalance)||0),newBalance=statsOverrides.balance;tx.update(studentRef,{makeupBalance:newBalance,makeupBalanceSource:`tuition:${account.id}:${month}`,updatedAt:serverTimestamp(),updatedBy:user.uid});tx.set(doc(collection(db,'auditLogs')),{entityType:'student',entityId:current.studentId,action:'makeup_balance_adjusted_from_tuition',before:{makeupBalance:oldBalance},after:{makeupBalance:newBalance},reason:`Sửa số buổi cần bù trong phiếu học phí tháng ${month}`,userId:user.uid,createdAt:serverTimestamp()});}

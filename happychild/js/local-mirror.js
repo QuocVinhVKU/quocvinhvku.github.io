@@ -44,7 +44,7 @@ $('push').onclick=async()=>{
   const entries=(await listPending(user.uid)).filter(r=>r.mirrorReplica&&['data-action','tuition-month','tuition-balance'].includes(r.kind));
   for(const row of entries){if(row.mirrorConflict||['running','review','manual'].includes(row.status)||row.committed>0||row.ambiguous||row.unknown)continue;await updatePending({...row,mirrorReplica:false});}
   const {syncDataOutbox}=await import('./data-outbox.js?v=20261202-mirror1');
-  const {syncPendingTuition}=await import('./tuition-pending-sync.js?v=20261202-mirror1');
+  const {syncPendingTuition}=await import('./tuition-pending-sync.js?v=20261207-rates1');
   const data=await syncDataOutbox(user),tuition=await syncPendingTuition(user);await show();
   say(`Đã gửi và xác nhận: ${data.synced+tuition.synced} yêu cầu. Còn chờ/đối chiếu: ${data.pending+data.review+tuition.pending+tuition.conflicts}. Bản nháp và bản tài khoản khác được giữ nguyên.`);
  }catch(e){say('Chưa gửi được: '+e.message);}finally{$('push').disabled=false;}

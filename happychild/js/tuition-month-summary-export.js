@@ -1,4 +1,4 @@
-import {cell,zipStore,tuitionExportRow} from './tuition-export.js?v=20261201-roll1';
+import {cell,zipStore,tuitionExportRow} from './tuition-export.js?v=20261207-rates1';
 import {monthLabel} from './tuition-model.js?v=20260930-6';
 
 export function buildTuitionMonthSummaryXlsx(template,accounts,data,month,now=new Date()) {
@@ -10,8 +10,8 @@ export function buildTuitionMonthSummaryXlsx(template,accounts,data,month,now=ne
   body+=`<row r="3" ht="25" customHeight="1">${cell('A3','Đơn vị: buổi và đồng. Thành tiền đã trừ giảm trừ (nếu có).',styles.note)}</row>`;
   body+=`<row r="5" ht="30" customHeight="1">${['STT','TÊN HỌC SINH','SỐ BUỔI','HỌC PHÍ / BUỔI','THÀNH TIỀN'].map((label,index)=>cell(`${String.fromCharCode(65+index)}5`,label,template.layouts[1].head[index])).join('')}</row>`;
   rows.forEach((item,index)=>{
-    const number=first+index,registered=typeof item.registered==='number'?item.registered:null,rate=typeof item.unitFee==='number'?item.unitFee:null,total=typeof item.total==='number'?item.total:null,adjustment=Number(item.adjustment||0);
-    body+=row(number,[Number.isInteger(Number(item.number))&&Number(item.number)>0?Number(item.number):index+1,item.name,registered,rate,total],25,total!=null&&registered!=null&&rate!=null&&!adjustment?{4:`C${number}*D${number}`}:{}) ;
+    const number=first+index,registered=typeof item.registered==='number'?item.registered:null,rate=typeof item.unitFee==='number'||typeof item.unitFee==='string'?item.unitFee:null,total=typeof item.total==='number'?item.total:null,adjustment=Number(item.adjustment||0);
+    body+=row(number,[Number.isInteger(Number(item.number))&&Number(item.number)>0?Number(item.number):index+1,item.name,registered,rate,total],25,total!=null&&registered!=null&&typeof rate==='number'&&!item.fixedAmounts&&!adjustment?{4:`C${number}*D${number}`}:{}) ;
   });
   const known=rows.filter(item=>typeof item.total==='number'),missing=rows.length-known.length,knownTotal=known.reduce((sum,item)=>sum+item.total,0);
   body+=`<row r="${totalRow}" ht="30" customHeight="1">${cell(`B${totalRow}`,'TỔNG ĐÃ XÁC ĐỊNH',styles.total[1])}${cell(`E${totalRow}`,knownTotal,styles.total[10],`SUM(E${first}:E${last})`)}</row>`;

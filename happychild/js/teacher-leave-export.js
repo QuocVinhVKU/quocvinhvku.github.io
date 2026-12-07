@@ -1,4 +1,4 @@
-import {cell,zipStore} from './tuition-export.js?v=20261001-1';
+import {cell,zipStore} from './tuition-export.js?v=20261207-rates1';
 
 export async function downloadTeacherLeaveXlsx(month,rows) {
   const response=await fetch(new URL('../assets/tuition-export-layout.json?v=20260930-1',import.meta.url));
