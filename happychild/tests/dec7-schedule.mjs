@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {planDec7,dec7Changes} from '../js/dec7-schedule-plan.js';
+const students=['XÍU','HỒ QUỐC KHANG','KHÁNH ĐAN','KHÔI'].map((fullName,i)=>({id:'s'+i,fullName,active:true}));
+const teachers=['Cô Hân','Cô Mai','Cô Ngân','Cô Điểm','Cô Tiên','Cô Ngọc'].map((fullName,i)=>({id:'t'+i,fullName,active:true}));
+const templates=[];const add=(s,days,time,t)=>days.forEach(d=>templates.push({id:s+'-'+d,studentId:'s'+s,teacherId:'t'+t,dayOfWeek:d,startTime:time,endTime:String(Number(time.slice(0,2))+1)+':00',active:true}));
+add(0,[0,2,4],'19:00',0);add(1,[1,3,5],'16:00',1);add(2,[0,2,4],'19:00',4);add(2,[1,3],'18:00',4);add(3,[0,2,4],'19:00',5);add(3,[5],'18:00',4);
+const old={id:'old',studentId:'s0',teacherId:'t0',dayOfWeek:4,dateKey:'2026-12-04',startTime:'19:00',endTime:'20:00',status:'attended',type:'regular'};
+const input={students,teachers,templates,weeks:[{id:'past',startKey:'2026-11-30',sessions:[old]},{id:'next',startKey:'2026-12-07',sessions:[]}],leaves:[],holidays:[]};
+const changes=dec7Changes(input);assert.deepEqual(changes[0].slots.map(t=>t.dayOfWeek),[1,3,5]);assert.equal(changes[1].slots.length,6);assert.equal(changes[2].slots.length,5);assert.ok(changes[2].slots.filter(t=>[1,3].includes(t.dayOfWeek)).every(t=>t.teacher==='Cô Ngân'));assert.equal(changes[3].slots.length,4);assert.equal(changes[3].slots.find(t=>t.dayOfWeek===5).teacher,'Cô Điểm');
+const plan=planDec7(input);assert.ok(!plan.operations.some(op=>op.path.startsWith('weeks/past/')));assert.equal(plan.operations.filter(op=>op.path.startsWith('weeks/next/')).length,18);assert.equal(old.status,'attended');
+console.log('PASS Dec7: Xiu 357, Khang 6 slots, Dan retains 246 and changes 35, Khoi Saturday teacher change, previous week untouched');

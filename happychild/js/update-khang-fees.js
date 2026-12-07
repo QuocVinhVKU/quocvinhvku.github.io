@@ -1,0 +1,16 @@
+import {auth,db} from './firebase.js?v=20260826-5';
+import {collection,doc,getDocsFromServer,getDocFromServer} from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
+import {saveTuitionMonth} from './tuition-store.js?v=20261207-rates1';
+import {tuitionStats,tuitionConfig} from './tuition-model.js?v=20261202-live2';
+import {tuitionFee} from './tuition-rates.js?v=20261207-rates1';
+const $=id=>document.getElementById(id),rows=s=>s.docs.map(d=>({id:d.id,...d.data()})),dk=t=>t.toDate().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'}),month='2026-12';let preview;
+await auth.authStateReady();
+async function inspect(){if(!auth.currentUser)throw Error('Cần đăng nhập HappyChild local.');
+ const [students,accounts,templates,weeks,holidays]=await Promise.all(['students','tuitionAccounts','scheduleTemplates','weeks','holidays'].map(async n=>rows(await getDocsFromServer(collection(db,n)))));
+ const children=students.filter(s=>s.active!==false&&s.fullName==='HỒ QUỐC KHANG');if(children.length!==1)throw Error('Cần đúng hồ sơ Hồ Quốc Khang.');const person=children[0],linked=accounts.filter(a=>a.studentId===person.id);if(linked.length!==1)throw Error('Cần đúng một hồ sơ học phí Quốc Khang.');const account=linked[0],config=tuitionConfig(account,month),sessions=[];
+ for(const w of weeks.filter(w=>dk(w.startDate)<='2026-12-31'&&dk(w.endDate)>='2026-12-01'))sessions.push(...rows(await getDocsFromServer(collection(db,'weeks',w.id,'sessions'))));
+ const stats=tuitionStats({person,month,sessions,weeks,templates,holidays});const values={...config,unitFee:270000,sessionRates:[{startTime:'15:00',unitFee:250000,from:'2026-12-07'},{startTime:'16:00',unitFee:270000,from:'2026-12-01'}],syncMakeupBalance:false,snapshot:{...stats,capturedAt:new Date().toISOString()}},fee=tuitionFee(values,stats);
+ return {account,values,stats,fee};}
+$('inspect').onclick=async()=>{try{$('status').textContent='Đang đọc trực tiếp Firebase…';preview=await inspect();$('result').textContent=JSON.stringify({name:preview.account.displayName,accountId:preview.account.id,registered:preview.stats.registered,breakdown:preview.fee.lines,monthly:preview.fee.monthly,adjustment:preview.values.adjustment,total:preview.fee.total,existing:preview.account.months?.[month],dates:preview.stats.dates},null,2);$('status').textContent='Đã đối chiếu; chưa ghi.';$('save').disabled=false;}catch(e){$('status').textContent='Chưa hoàn tất: '+e.message;}};
+$('save').onclick=async()=>{if(!preview)return;$('save').disabled=true;try{$('status').textContent='Đang lưu Firebase…';await saveTuitionMonth(preview.account,month,preview.values,auth.currentUser);const snap=await getDocFromServer(doc(db,'tuitionAccounts',preview.account.id)),saved=snap.data().months?.[month];if(JSON.stringify(saved.sessionRates)!==JSON.stringify(preview.values.sessionRates))throw Error('Đơn giá đọc lại chưa khớp.');$('result').textContent=JSON.stringify({verified:true,accountId:snap.id,month,saved,breakdown:preview.fee.lines,registered:preview.stats.registered,monthly:preview.fee.monthly,total:preview.fee.total},null,2);$('status').textContent='ĐÃ LƯU VÀ ĐỌC LẠI FIREBASE.';}catch(e){$('status').textContent='Chưa hoàn tất: '+e.message;}};
+await $('inspect').onclick();
